@@ -1,11 +1,13 @@
 package com.example.expensetracker.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -74,6 +76,43 @@ class ExpenseControllerTests {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.amount").exists());
+    }
+
+    @Test
+    void amountsAreReturnedWithTwoDecimalPlaces() throws Exception {
+        mockMvc.perform(post("/api/expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Groceries", "amount": 42.5, "date": "2026-11-24"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(content().string(containsString("\"amount\":42.50")));
+        mockMvc.perform(post("/api/expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Rent", "amount": 1E+3, "date": "2026-11-24"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(content().string(containsString("\"amount\":1000.00")));
+
+        Expense expense = save("Coffee", "3.20", "Food");
+        mockMvc.perform(put("/api/expenses/{id}", expense.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Lunch", "amount": 12, "date": "2026-11-25"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"amount\":12.00")));
+    }
+
+    @Test
+    void summaryOfNoExpensesHasTwoDecimalPlaces() throws Exception {
+        mockMvc.perform(get("/api/expenses/summary"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"total": 0.00, "byCategory": {}}
+                        """))
+                .andExpect(content().string(containsString("\"total\":0.00")));
     }
 
     @Test

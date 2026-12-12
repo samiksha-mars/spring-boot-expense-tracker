@@ -16,6 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ExpenseService {
 
+    /** Matches the scale of the amount column, so responses look the same before and after a reload. */
+    private static final int AMOUNT_SCALE = 2;
+    private static final BigDecimal ZERO_AMOUNT = BigDecimal.ZERO.setScale(AMOUNT_SCALE);
+
     private final ExpenseRepository repository;
 
     public ExpenseService(ExpenseRepository repository) {
@@ -62,11 +66,11 @@ public class ExpenseService {
         List<Expense> expenses = repository.findAll();
         BigDecimal total = expenses.stream()
                 .map(Expense::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(ZERO_AMOUNT, BigDecimal::add);
         Map<String, BigDecimal> byCategory = expenses.stream()
                 .collect(Collectors.groupingBy(
                         e -> e.getCategory() == null ? "uncategorized" : e.getCategory(),
-                        Collectors.reducing(BigDecimal.ZERO, Expense::getAmount, BigDecimal::add)
+                        Collectors.reducing(ZERO_AMOUNT, Expense::getAmount, BigDecimal::add)
                 ));
         return new ExpenseSummary(total, byCategory);
     }
@@ -77,7 +81,8 @@ public class ExpenseService {
 
     private void apply(Expense expense, ExpenseRequest request) {
         expense.setDescription(request.description());
-        expense.setAmount(request.amount());
+        // Validation rejects more than AMOUNT_SCALE decimal places, so this never rounds.
+        expense.setAmount(request.amount().setScale(AMOUNT_SCALE));
         expense.setCategory(request.category());
         expense.setDate(request.date());
     }
