@@ -59,3 +59,5 @@ Errors are returned as RFC 7807 `ProblemDetail` JSON:
   field to its message, while malformed JSON, unparseable values (e.g. a `date` not in
   `yyyy-MM-dd`) or a non-numeric id return a plain `ProblemDetail` without `errors`
 - `404` when no expense has the given id, with a `detail` such as `Expense 42 not found`
+- `500` for unexpected server errors, with a generic `detail` (the cause is logged, not
+  returned)
