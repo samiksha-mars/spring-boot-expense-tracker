@@ -36,7 +36,7 @@ available at 'jdbc:h2:mem:...'`.
 | GET    | `/api/expenses/summary`  | Total and per-category breakdown     |
 | GET    | `/api/expenses/{id}`     | Get a single expense                 |
 | POST   | `/api/expenses`          | Create an expense                    |
-| PUT    | `/api/expenses/{id}`     | Update an expense                    |
+| PUT    | `/api/expenses/{id}`     | Replace an expense                   |
 | DELETE | `/api/expenses/{id}`     | Delete an expense                    |
 
 ### Example
@@ -51,6 +51,9 @@ curl -X POST http://localhost:8080/api/expenses \
 always returned with exactly 2 decimal places (e.g. `42.5` comes back as `42.50`); `date` uses
 `yyyy-MM-dd`; `category` is optional and has surrounding whitespace removed (expenses
 without one, or with a blank one, are summarised as `uncategorized`).
+
+`PUT` replaces the whole expense: send every field, as for `POST`. Omitting `category`
+clears it, and omitting a required field is rejected with `400`.
 
 `GET /api/expenses` returns expenses oldest first (by `date`, then in the order they were
 added). Its `category` filter ignores case and surrounding whitespace; an empty value lists

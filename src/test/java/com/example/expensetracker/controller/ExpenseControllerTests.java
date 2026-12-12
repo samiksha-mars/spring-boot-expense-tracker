@@ -204,6 +204,37 @@ class ExpenseControllerTests {
     }
 
     @Test
+    void updateReplacesEveryFieldSoAnOmittedCategoryIsCleared() throws Exception {
+        Expense expense = save("Coffee", "3.20", "Food");
+
+        mockMvc.perform(put("/api/expenses/{id}", expense.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Coffee", "amount": 3.20, "date": "2026-11-24"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").doesNotExist());
+        assertThat(repository.findById(expense.getId())).hasValueSatisfying(
+                saved -> assertThat(saved.getCategory()).isNull());
+    }
+
+    @Test
+    void updateWithMissingFieldsIsRejected() throws Exception {
+        Expense expense = save("Coffee", "3.20", "Food");
+
+        mockMvc.perform(put("/api/expenses/{id}", expense.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount": 4.00}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.description").exists())
+                .andExpect(jsonPath("$.errors.date").exists());
+        assertThat(repository.findById(expense.getId())).hasValueSatisfying(
+                saved -> assertThat(saved.getAmount()).isEqualByComparingTo("3.20"));
+    }
+
+    @Test
     void deleteReturns204() throws Exception {
         Expense expense = save("Coffee", "3.20", "Food");
 
