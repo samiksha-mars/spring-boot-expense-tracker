@@ -58,4 +58,4 @@ Errors are returned as RFC 7807 `ProblemDetail` JSON:
 - `400` for invalid input; validation failures carry an `errors` object mapping each rejected
   field to its message, while malformed JSON, unparseable values (e.g. a `date` not in
   `yyyy-MM-dd`) or a non-numeric id return a plain `ProblemDetail` without `errors`
-- `404` when no expense has the given id
+- `404` when no expense has the given id, with a `detail` such as `Expense 42 not found`

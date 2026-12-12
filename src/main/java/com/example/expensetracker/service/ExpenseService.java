@@ -3,6 +3,7 @@ package com.example.expensetracker.service;
 import com.example.expensetracker.dto.ExpenseRequest;
 import com.example.expensetracker.dto.ExpenseResponse;
 import com.example.expensetracker.dto.ExpenseSummary;
+import com.example.expensetracker.exception.ExpenseNotFoundException;
 import com.example.expensetracker.model.Expense;
 import com.example.expensetracker.repository.ExpenseRepository;
 import java.math.BigDecimal;
@@ -31,7 +32,7 @@ public class ExpenseService {
 
     @Transactional(readOnly = true)
     public ExpenseResponse findById(Long id) {
-        return toResponse(repository.findById(id).orElseThrow());
+        return toResponse(findExpense(id));
     }
 
     @Transactional
@@ -44,7 +45,7 @@ public class ExpenseService {
 
     @Transactional
     public ExpenseResponse update(Long id, ExpenseRequest request) {
-        Expense expense = repository.findById(id).orElseThrow();
+        Expense expense = findExpense(id);
         apply(expense, request);
         repository.save(expense);
         return toResponse(expense);
@@ -52,7 +53,7 @@ public class ExpenseService {
 
     @Transactional
     public void delete(Long id) {
-        Expense expense = repository.findById(id).orElseThrow();
+        Expense expense = findExpense(id);
         repository.delete(expense);
     }
 
@@ -68,6 +69,10 @@ public class ExpenseService {
                         Collectors.reducing(BigDecimal.ZERO, Expense::getAmount, BigDecimal::add)
                 ));
         return new ExpenseSummary(total, byCategory);
+    }
+
+    private Expense findExpense(Long id) {
+        return repository.findById(id).orElseThrow(() -> new ExpenseNotFoundException(id));
     }
 
     private void apply(Expense expense, ExpenseRequest request) {

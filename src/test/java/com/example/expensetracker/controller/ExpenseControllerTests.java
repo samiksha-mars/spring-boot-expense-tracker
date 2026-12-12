@@ -124,9 +124,19 @@ class ExpenseControllerTests {
     void unknownIdReturns404() throws Exception {
         mockMvc.perform(get("/api/expenses/{id}", 999))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.title").value("Resource not found"));
+                .andExpect(jsonPath("$.title").value("Resource not found"))
+                .andExpect(jsonPath("$.detail").value("Expense 999 not found"));
+        mockMvc.perform(put("/api/expenses/{id}", 999)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Lunch", "amount": 12.00, "date": "2026-11-25"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Expense 999 not found"));
         mockMvc.perform(delete("/api/expenses/{id}", 999))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Expense 999 not found"));
+        assertThat(repository.count()).isZero();
     }
 
     @Test
