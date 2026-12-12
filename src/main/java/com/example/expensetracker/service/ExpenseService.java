@@ -5,11 +5,12 @@ import com.example.expensetracker.dto.ExpenseResponse;
 import com.example.expensetracker.dto.ExpenseSummary;
 import com.example.expensetracker.exception.ExpenseNotFoundException;
 import com.example.expensetracker.model.Expense;
+import com.example.expensetracker.repository.CategoryTotal;
 import com.example.expensetracker.repository.ExpenseRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ public class ExpenseService {
     /** Matches the scale of the amount column, so responses look the same before and after a reload. */
     private static final int AMOUNT_SCALE = 2;
     private static final BigDecimal ZERO_AMOUNT = BigDecimal.ZERO.setScale(AMOUNT_SCALE);
+    private static final String UNCATEGORIZED = "uncategorized";
 
     private final ExpenseRepository repository;
 
@@ -64,15 +66,13 @@ public class ExpenseService {
 
     @Transactional(readOnly = true)
     public ExpenseSummary summary() {
-        List<Expense> expenses = repository.findAll();
-        BigDecimal total = expenses.stream()
-                .map(Expense::getAmount)
-                .reduce(ZERO_AMOUNT, BigDecimal::add);
-        Map<String, BigDecimal> byCategory = expenses.stream()
-                .collect(Collectors.groupingBy(
-                        e -> e.getCategory() == null ? "uncategorized" : e.getCategory(),
-                        Collectors.reducing(ZERO_AMOUNT, Expense::getAmount, BigDecimal::add)
-                ));
+        // Case-insensitive keys also fold a category literally named "uncategorized" into that bucket.
+        Map<String, BigDecimal> byCategory = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (CategoryTotal categoryTotal : repository.sumAmountsByCategory()) {
+            String category = categoryTotal.category() == null ? UNCATEGORIZED : categoryTotal.category();
+            byCategory.merge(category, categoryTotal.total().setScale(AMOUNT_SCALE), BigDecimal::add);
+        }
+        BigDecimal total = byCategory.values().stream().reduce(ZERO_AMOUNT, BigDecimal::add);
         return new ExpenseSummary(total, byCategory);
     }
 

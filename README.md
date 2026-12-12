@@ -55,6 +55,10 @@ without one, or with a blank one, are summarised as `uncategorized`).
 The `category` filter on `GET /api/expenses` ignores case and surrounding whitespace; an
 empty value lists all expenses.
 
+The summary matches categories the same way, so `Food` and `food` are reported together
+(under the alphabetically first spelling), and `byCategory` is sorted alphabetically,
+ignoring case.
+
 ### Errors
 
 Errors are returned as RFC 7807 `ProblemDetail` JSON:

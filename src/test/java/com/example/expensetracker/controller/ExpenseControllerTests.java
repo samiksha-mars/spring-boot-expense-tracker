@@ -229,6 +229,33 @@ class ExpenseControllerTests {
     }
 
     @Test
+    void summaryMergesCategoriesThatDifferOnlyInCase() throws Exception {
+        save("Coffee", "3.20", "Food");
+        save("Snack", "1.80", "food");
+        save("Bus ticket", "2.00", "Transport");
+
+        mockMvc.perform(get("/api/expenses/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(7.00))
+                .andExpect(jsonPath("$.byCategory.length()").value(2))
+                .andExpect(jsonPath("$.byCategory.Food").value(5.00))
+                .andExpect(jsonPath("$.byCategory.Transport").value(2.00));
+    }
+
+    @Test
+    void summaryListsCategoriesAlphabetically() throws Exception {
+        save("Bus ticket", "2.00", "Transport");
+        save("Gift", "10.00", null);
+        save("Electricity", "60.00", "bills");
+        save("Coffee", "3.20", "Food");
+
+        String body = mockMvc.perform(get("/api/expenses/summary"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).containsSubsequence("\"bills\"", "\"Food\"", "\"Transport\"", "\"uncategorized\"");
+    }
+
+    @Test
     void invalidExpenseIsRejected() throws Exception {
         mockMvc.perform(post("/api/expenses")
                         .contentType(MediaType.APPLICATION_JSON)
