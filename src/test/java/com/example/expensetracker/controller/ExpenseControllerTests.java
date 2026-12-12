@@ -1,6 +1,7 @@
 package com.example.expensetracker.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -39,11 +40,15 @@ class ExpenseControllerTests {
     }
 
     private Expense save(String description, String amount, String category) {
+        return save(description, amount, category, LocalDate.of(2026, 11, 24));
+    }
+
+    private Expense save(String description, String amount, String category, LocalDate date) {
         Expense expense = new Expense();
         expense.setDescription(description);
         expense.setAmount(new BigDecimal(amount));
         expense.setCategory(category);
-        expense.setDate(LocalDate.of(2026, 11, 24));
+        expense.setDate(date);
         return repository.save(expense);
     }
 
@@ -169,6 +174,19 @@ class ExpenseControllerTests {
                 .andExpect(jsonPath("$[0].description").value("Coffee"));
         mockMvc.perform(get("/api/expenses").param("category", ""))
                 .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void listIsOrderedByDateThenById() throws Exception {
+        save("Dinner", "30.00", "Food", LocalDate.of(2026, 11, 25));
+        save("Breakfast", "8.00", "Food", LocalDate.of(2026, 11, 20));
+        save("Lunch", "12.00", "Food", LocalDate.of(2026, 11, 25));
+        save("Taxi", "15.00", "Transport", LocalDate.of(2026, 11, 22));
+
+        mockMvc.perform(get("/api/expenses"))
+                .andExpect(jsonPath("$[*].description").value(contains("Breakfast", "Taxi", "Dinner", "Lunch")));
+        mockMvc.perform(get("/api/expenses").param("category", "Food"))
+                .andExpect(jsonPath("$[*].description").value(contains("Breakfast", "Dinner", "Lunch")));
     }
 
     @Test

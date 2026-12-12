@@ -52,8 +52,9 @@ always returned with exactly 2 decimal places (e.g. `42.5` comes back as `42.50`
 `yyyy-MM-dd`; `category` is optional and has surrounding whitespace removed (expenses
 without one, or with a blank one, are summarised as `uncategorized`).
 
-The `category` filter on `GET /api/expenses` ignores case and surrounding whitespace; an
-empty value lists all expenses.
+`GET /api/expenses` returns expenses oldest first (by `date`, then in the order they were
+added). Its `category` filter ignores case and surrounding whitespace; an empty value lists
+all expenses.
 
 The summary matches categories the same way, so `Food` and `food` are reported together
 (under the alphabetically first spelling), and `byCategory` is sorted alphabetically,

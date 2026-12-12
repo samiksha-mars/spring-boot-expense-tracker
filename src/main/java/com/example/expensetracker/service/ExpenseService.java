@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,8 @@ public class ExpenseService {
     private static final int AMOUNT_SCALE = 2;
     private static final BigDecimal ZERO_AMOUNT = BigDecimal.ZERO.setScale(AMOUNT_SCALE);
     private static final String UNCATEGORIZED = "uncategorized";
+    /** Oldest first; the id breaks ties so expenses on the same day keep the order they were added in. */
+    private static final Sort LIST_ORDER = Sort.by("date", "id");
 
     private final ExpenseRepository repository;
 
@@ -32,8 +35,8 @@ public class ExpenseService {
     public List<ExpenseResponse> findAll(String category) {
         String filter = normalizeCategory(category);
         List<Expense> expenses = filter == null
-                ? repository.findAll()
-                : repository.findByCategoryIgnoreCase(filter);
+                ? repository.findAll(LIST_ORDER)
+                : repository.findByCategoryIgnoreCase(filter, LIST_ORDER);
         return expenses.stream().map(this::toResponse).toList();
     }
 
