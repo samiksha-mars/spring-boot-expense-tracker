@@ -28,9 +28,10 @@ public class ExpenseService {
 
     @Transactional(readOnly = true)
     public List<ExpenseResponse> findAll(String category) {
-        List<Expense> expenses = category == null
+        String filter = normalizeCategory(category);
+        List<Expense> expenses = filter == null
                 ? repository.findAll()
-                : repository.findByCategoryIgnoreCase(category);
+                : repository.findByCategoryIgnoreCase(filter);
         return expenses.stream().map(this::toResponse).toList();
     }
 
@@ -83,8 +84,13 @@ public class ExpenseService {
         expense.setDescription(request.description());
         // Validation rejects more than AMOUNT_SCALE decimal places, so this never rounds.
         expense.setAmount(request.amount().setScale(AMOUNT_SCALE));
-        expense.setCategory(request.category());
+        expense.setCategory(normalizeCategory(request.category()));
         expense.setDate(request.date());
+    }
+
+    /** Strips surrounding whitespace; a blank category means "no category". */
+    private static String normalizeCategory(String category) {
+        return category == null || category.isBlank() ? null : category.strip();
     }
 
     private ExpenseResponse toResponse(Expense expense) {

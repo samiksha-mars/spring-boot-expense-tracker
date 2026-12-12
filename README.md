@@ -49,8 +49,11 @@ curl -X POST http://localhost:8080/api/expenses \
 
 `amount` must be positive with at most 8 integer digits and 2 decimal places, and is
 always returned with exactly 2 decimal places (e.g. `42.5` comes back as `42.50`); `date` uses
-`yyyy-MM-dd`; `category` is optional (expenses without one are summarised as
-`uncategorized`).
+`yyyy-MM-dd`; `category` is optional and has surrounding whitespace removed (expenses
+without one, or with a blank one, are summarised as `uncategorized`).
+
+The `category` filter on `GET /api/expenses` ignores case and surrounding whitespace; an
+empty value lists all expenses.
 
 ### Errors
 

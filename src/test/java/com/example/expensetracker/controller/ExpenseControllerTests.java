@@ -137,6 +137,41 @@ class ExpenseControllerTests {
     }
 
     @Test
+    void categoriesAreTrimmedAndBlankOnesAreStoredAsUncategorized() throws Exception {
+        mockMvc.perform(post("/api/expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Coffee", "amount": 3.20, "category": "  Food ", "date": "2026-11-24"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.category").value("Food"));
+        mockMvc.perform(post("/api/expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description": "Gift", "amount": 10.00, "category": "   ", "date": "2026-11-24"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.category").doesNotExist());
+
+        mockMvc.perform(get("/api/expenses/summary"))
+                .andExpect(jsonPath("$.byCategory.Food").value(3.20))
+                .andExpect(jsonPath("$.byCategory.uncategorized").value(10.00))
+                .andExpect(jsonPath("$.byCategory.length()").value(2));
+    }
+
+    @Test
+    void categoryFilterIgnoresSurroundingWhitespaceAndBlankMeansAll() throws Exception {
+        save("Coffee", "3.20", "Food");
+        save("Bus ticket", "2.00", "Transport");
+
+        mockMvc.perform(get("/api/expenses").param("category", " food "))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].description").value("Coffee"));
+        mockMvc.perform(get("/api/expenses").param("category", ""))
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
     void updateReplacesFields() throws Exception {
         Expense expense = save("Coffee", "3.20", "Food");
 
